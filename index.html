@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WW WORK FLOW — Video Editing Pipeline</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">WW</div>
+        <div>
+          <h1>WW WORK FLOW</h1>
+          <span class="brand-sub">Video Editing Team Pipeline</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Main Navigation">
+        <button class="nav-tab active" data-tab="dashboard">
+          <span class="tab-icon">📊</span> Dashboard
+        </button>
+        <button class="nav-tab" data-tab="influencers">
+          <span class="tab-icon">🎬</span> Influencer Drive
+        </button>
+        <button class="nav-tab" data-tab="pipeline">
+          <span class="tab-icon">⚡</span> Editing Pipeline
+        </button>
+        <button class="nav-tab" data-tab="admin">
+          <span class="tab-icon">🛡️</span> Admin Schedule
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="role-switcher">
+          <label for="roleSelect">Role:</label>
+          <select id="roleSelect" title="Switch active role">
+            <option value="Admin">Admin</option>
+            <option value="Editor">Editor</option>
+            <option value="Influencer">Influencer</option>
+          </select>
+        </div>
+        <button id="resetDemoBtn" class="btn btn-ghost btn-sm" title="Reset sample data">Reset Demo</button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- 1. DASHBOARD TAB -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <div class="section-header">
+          <div>
+            <h2>Daily &amp; Weekly Dashboard</h2>
+            <p class="muted">Track today's active edits, completed videos, and weekly team output.</p>
+          </div>
+          <div class="period-toggle" role="group" aria-label="Dashboard Period">
+            <button class="period-btn active" data-period="daily">Daily</button>
+            <button class="period-btn" data-period="weekly">Weekly</button>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="dashboardStats"></div>
+
+        <div class="dashboard-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>Active &amp; Completed Videos (<span id="periodLabel">Today</span>)</h3>
+            </div>
+            <div id="dashboardVideoList" class="video-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Pipeline Stage Breakdown</h3>
+            </div>
+            <div id="stageBreakdown" class="stage-breakdown"></div>
+
+            <div class="card-header" style="margin-top: 1.5rem;">
+              <h3>Editor Workload</h3>
+            </div>
+            <div id="editorWorkload" class="workload-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. INFLUENCER DRIVE TAB -->
+      <section id="tab-influencers" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <h2>Video Influencer Drive Hub</h2>
+            <p class="muted">Share Google Drive raw footage links with influencer name &amp; content heading.</p>
+          </div>
+          <button id="openAddInfluencerModal" class="btn btn-secondary">+ Add Influencer</button>
+        </div>
+
+        <div class="influencer-chips" id="influencerChips"></div>
+
+        <div class="two-col-layout">
+          <div class="card">
+            <div class="card-header">
+              <h3>Share New Google Drive Link</h3>
+            </div>
+            <form id="driveForm" class="form-stack">
+              <div class="form-group">
+                <label for="driveInfluencer">Influencer Name</label>
+                <select id="driveInfluencer" required></select>
+              </div>
+              <div class="form-group">
+                <label for="driveHeading">Content Heading / Video Title</label>
+                <input type="text" id="driveHeading" placeholder="e.g., Summer Skincare Routine Reel" required />
+              </div>
+              <div class="form-group">
+                <label for="driveUrl">Google Drive Link</label>
+                <input type="url" id="driveUrl" placeholder="https://drive.google.com/drive/folders/..." required />
+              </div>
+              <div class="form-group">
+                <label for="driveNotes">Notes (Optional)</label>
+                <input type="text" id="driveNotes" placeholder="e.g., 4K raw clips + audio" />
+              </div>
+              <button type="submit" class="btn btn-primary">Submit Drive Link</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Submitted Drive Links</h3>
+              <span class="badge" id="driveCountBadge">0</span>
+            </div>
+            <div id="driveLinksList" class="drive-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. EDITING PIPELINE TAB -->
+      <section id="tab-pipeline" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <h2>Editing Team Pipeline</h2>
+            <p class="muted">Pull videos from Today's queue, assign editor, and move through Approval → Finish → Uploaded.</p>
+          </div>
+          <div class="pipeline-filters">
+            <select id="filterInfluencer">
+              <option value="all">All Influencers</option>
+            </select>
+            <select id="filterEditor">
+              <option value="all">All Editors</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pipeline-board" id="pipelineBoard">
+          <!-- 5 Columns rendered by JS -->
+        </div>
+      </section>
+
+      <!-- 4. ADMIN SCHEDULE TAB -->
+      <section id="tab-admin" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <h2>Admin Schedule &amp; Team Control</h2>
+            <p class="muted">Only Admin can schedule videos to the Editing Team Pipeline.</p>
+          </div>
+          <span class="role-pill" id="adminStatusPill">Admin Access Active</span>
+        </div>
+
+        <div id="adminLockedNotice" class="locked-notice hidden">
+          <div class="locked-card">
+            <h3>🔒 Admin Access Required</h3>
+            <p>Switch Role to <strong>Admin</strong> in the top-right bar to schedule videos or manage team members.</p>
+          </div>
+        </div>
+
+        <div id="adminWorkspace" class="two-col-layout">
+          <div class="card">
+            <div class="card-header">
+              <h3>Schedule Video to Editing Team</h3>
+            </div>
+            <form id="adminScheduleForm" class="form-stack">
+              <div class="form-group">
+                <label for="schedDriveSource">Pick from Influencer Drive (Optional)</label>
+                <select id="schedDriveSource">
+                  <option value="">-- Or enter manually below --</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="schedInfluencer">Influencer Name</label>
+                <select id="schedInfluencer" required></select>
+              </div>
+              <div class="form-group">
+                <label for="schedHeading">Content Heading</label>
+                <input type="text" id="schedHeading" placeholder="e.g., Diwali Outfit Transition" required />
+              </div>
+              <div class="form-group">
+                <label for="schedDriveUrl">Google Drive Link</label>
+                <input type="url" id="schedDriveUrl" placeholder="https://drive.google.com/..." required />
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="schedDate">Schedule Date</label>
+                  <input type="date" id="schedDate" required />
+                </div>
+                <div class="form-group">
+                  <label for="schedPriority">Priority</label>
+                  <select id="schedPriority">
+                    <option value="Normal">Normal</option>
+                    <option value="High">High 🔥</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">Schedule to Video Today</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Team Members (5–10 Members)</h3>
+            </div>
+            <div class="team-manage-grid">
+              <div>
+                <h4>Influencers</h4>
+                <ul id="adminInfluencerList" class="member-list"></ul>
+                <div class="inline-add">
+                  <input type="text" id="newInfluencerInput" placeholder="New influencer name" />
+                  <button type="button" id="addInfluencerBtn" class="btn btn-secondary btn-sm">Add</button>
+                </div>
+              </div>
+              <div>
+                <h4>Editors</h4>
+                <ul id="adminEditorList" class="member-list"></ul>
+                <div class="inline-add">
+                  <input type="text" id="newEditorInput" placeholder="New editor name" />
+                  <button type="button" id="addEditorBtn" class="btn btn-secondary btn-sm">Add</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: Pull Video (Assign Editor) -->
+  <div id="pullModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Pull Video to Editing</h3>
+      <p id="pullModalDesc" class="muted"></p>
+      <div class="form-group">
+        <label for="pullEditorSelect">Select Editor Name</label>
+        <select id="pullEditorSelect"></select>
+      </div>
+      <div class="modal-actions">
+        <button id="cancelPullBtn" class="btn btn-ghost">Cancel</button>
+        <button id="confirmPullBtn" class="btn btn-primary">Pull &amp; Start Editing</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Quick Add Influencer -->
+  <div id="influencerModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Add New Influencer</h3>
+      <div class="form-group">
+        <label for="quickInfluencerName">Influencer Name</label>
+        <input type="text" id="quickInfluencerName" placeholder="e.g., Divya" />
+      </div>
+      <div class="modal-actions">
+        <button id="cancelInfModalBtn" class="btn btn-ghost">Cancel</button>
+        <button id="confirmInfModalBtn" class="btn btn-primary">Add Influencer</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
