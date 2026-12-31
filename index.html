@@ -195,7 +195,7 @@
                 </select>
               </div>
               <div class="form-group">
-                <label for="schedInfluencer">Influencer Name</label>
+                <label for="schedInfluencer">Editor Name</label>
                 <select id="schedInfluencer" required></select>
               </div>
               <div class="form-group">
@@ -278,6 +278,27 @@
       <div class="modal-actions">
         <button id="cancelInfModalBtn" class="btn btn-ghost">Cancel</button>
         <button id="confirmInfModalBtn" class="btn btn-primary">Add Influencer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Admin Login -->
+  <div id="adminLoginModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>🔒 Admin Login</h3>
+      <p class="muted">Enter Admin credentials (asked once per day).</p>
+      <div class="form-group">
+        <label for="adminUserId">User ID</label>
+        <input type="text" id="adminUserId" placeholder="Enter User ID" autocomplete="off" />
+      </div>
+      <div class="form-group">
+        <label for="adminPassword">Password</label>
+        <input type="password" id="adminPassword" placeholder="Enter Password" />
+      </div>
+      <p id="adminLoginError" class="muted hidden" style="color: var(--danger);"></p>
+      <div class="modal-actions">
+        <button id="cancelAdminLoginBtn" class="btn btn-ghost">Cancel</button>
+        <button id="confirmAdminLoginBtn" class="btn btn-primary">Unlock Admin</button>
       </div>
     </div>
   </div>

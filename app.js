@@ -176,11 +176,70 @@ document.querySelectorAll('.nav-tab').forEach(btn => {
   });
 });
 
+const ADMIN_AUTH_KEY = 'ww_admin_auth_date';
+
+function isAdminUnlockedToday() {
+  return localStorage.getItem(ADMIN_AUTH_KEY) === todayISO();
+}
+
+function promptAdminLogin(onSuccess, onCancel) {
+  const modal = document.getElementById('adminLoginModal');
+  const err = document.getElementById('adminLoginError');
+  document.getElementById('adminUserId').value = '';
+  document.getElementById('adminPassword').value = '';
+  err.classList.add('hidden');
+  modal.classList.remove('hidden');
+  document.getElementById('adminUserId').focus();
+
+  const cleanup = () => {
+    modal.classList.add('hidden');
+    document.getElementById('confirmAdminLoginBtn').onclick = null;
+    document.getElementById('cancelAdminLoginBtn').onclick = null;
+  };
+
+  document.getElementById('confirmAdminLoginBtn').onclick = () => {
+    const uid = document.getElementById('adminUserId').value.trim();
+    const pwd = document.getElementById('adminPassword').value;
+    if (uid === 'wwf@2027' && pwd === 'wwf@2027') {
+      localStorage.setItem(ADMIN_AUTH_KEY, todayISO());
+      cleanup();
+      onSuccess();
+    } else {
+      err.textContent = 'Invalid User ID or Password';
+      err.classList.remove('hidden');
+    }
+  };
+
+  document.getElementById('cancelAdminLoginBtn').onclick = () => {
+    cleanup();
+    onCancel();
+  };
+}
+
 // Role Switcher
 const roleSelect = document.getElementById('roleSelect');
+if (state.role === 'Admin' && !isAdminUnlockedToday()) {
+  state.role = 'Editor';
+}
 roleSelect.value = state.role;
 roleSelect.addEventListener('change', () => {
-  state.role = roleSelect.value;
+  const nextRole = roleSelect.value;
+  if (nextRole === 'Admin' && !isAdminUnlockedToday()) {
+    promptAdminLogin(
+      () => {
+        state.role = 'Admin';
+        saveState();
+        renderAdminAccess();
+        renderPipeline();
+        showToast('Admin unlocked for today');
+      },
+      () => {
+        roleSelect.value = state.role;
+      }
+    );
+    return;
+  }
+  state.role = nextRole;
   saveState();
   renderAdminAccess();
   renderPipeline();
@@ -496,23 +555,69 @@ function renderAdminPage() {
   document.getElementById('schedDate').value = todayISO();
 
   const driveSource = document.getElementById('schedDriveSource');
+  const unscheduledDrives = state.driveLinks.filter(d =>
+    !state.videos.some(v => v.influencer === d.influencer && v.heading === d.heading && v.driveUrl === d.url)
+  );
   driveSource.innerHTML = `<option value="">-- Or enter manually below --</option>` +
-    state.driveLinks.map(d => `<option value="${d.id}">${escapeHtml(d.influencer)} — ${escapeHtml(d.heading)}</option>`).join('');
+    unscheduledDrives.map(d => `<option value="${d.id}">${escapeHtml(d.influencer)} — ${escapeHtml(d.heading)}</option>`).join('');
 
-  document.getElementById('schedInfluencer').innerHTML = state.influencers
+  document.getElementById('schedInfluencer').innerHTML = state.editors
     .map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
 
   document.getElementById('adminInfluencerList').innerHTML = state.influencers
-    .map(n => `<li><span>${escapeHtml(n)}</span></li>`).join('');
+    .map((n, idx) => `
+      <li>
+        <span>${escapeHtml(n)}</span>
+        <span class="member-actions">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="editMember('influencers', ${idx})">Edit</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="removeMember('influencers', ${idx})">Remove</button>
+        </span>
+      </li>
+    `).join('');
 
   document.getElementById('adminEditorList').innerHTML = state.editors
-    .map(n => `<li><span>${escapeHtml(n)}</span></li>`).join('');
+    .map((n, idx) => `
+      <li>
+        <span>${escapeHtml(n)}</span>
+        <span class="member-actions">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="editMember('editors', ${idx})">Edit</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="removeMember('editors', ${idx})">Remove</button>
+        </span>
+      </li>
+    `).join('');
 }
+
+window.editMember = function(type, index) {
+  const current = state[type][index];
+  if (!current) return;
+  const next = prompt(`Edit ${type === 'influencers' ? 'Influencer' : 'Editor'} name:`, current);
+  if (!next) return;
+  const trimmed = next.trim();
+  if (!trimmed || trimmed === current) return;
+  state[type][index] = trimmed;
+  if (type === 'influencers') {
+    state.driveLinks.forEach(d => { if (d.influencer === current) d.influencer = trimmed; });
+    state.videos.forEach(v => { if (v.influencer === current) v.influencer = trimmed; });
+  } else {
+    state.videos.forEach(v => { if (v.editor === current) v.editor = trimmed; });
+  }
+  saveState();
+  renderAll();
+  showToast(`Renamed ${current} to ${trimmed}`);
+};
+
+window.removeMember = function(type, index) {
+  const current = state[type][index];
+  if (!current) return;
+  state[type].splice(index, 1);
+  saveState();
+  renderAll();
+  showToast(`Removed ${current}`);
+};
 
 document.getElementById('schedDriveSource').addEventListener('change', e => {
   const drv = state.driveLinks.find(d => d.id === e.target.value);
   if (!drv) return;
-  document.getElementById('schedInfluencer').value = drv.influencer;
   document.getElementById('schedHeading').value = drv.heading;
   document.getElementById('schedDriveUrl').value = drv.url;
 });
@@ -521,7 +626,9 @@ document.getElementById('adminScheduleForm').addEventListener('submit', e => {
   e.preventDefault();
   if (state.role !== 'Admin') return;
 
-  const influencer = document.getElementById('schedInfluencer').value;
+  const editor = document.getElementById('schedInfluencer').value;
+  const drv = state.driveLinks.find(d => d.id === document.getElementById('schedDriveSource').value);
+  const influencer = drv ? drv.influencer : 'Admin';
   const heading = document.getElementById('schedHeading').value.trim();
   const driveUrl = document.getElementById('schedDriveUrl').value.trim();
   const scheduledDate = document.getElementById('schedDate').value || todayISO();
@@ -531,7 +638,7 @@ document.getElementById('adminScheduleForm').addEventListener('submit', e => {
     id: 'vid-' + Date.now(),
     heading,
     influencer,
-    editor: '',
+    editor,
     driveUrl,
     stage: 'today',
     scheduledDate,
