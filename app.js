@@ -183,6 +183,7 @@ roleSelect.addEventListener('change', () => {
   state.role = roleSelect.value;
   saveState();
   renderAdminAccess();
+  renderPipeline();
   showToast(`Switched role to ${state.role}`);
 });
 
@@ -378,6 +379,12 @@ document.getElementById('confirmInfModalBtn').addEventListener('click', () => {
 
 // Editing Pipeline
 function renderPipeline() {
+  const isInfluencer = state.role === 'Influencer';
+  document.getElementById('pipelineLockedNotice').classList.toggle('hidden', !isInfluencer);
+  document.getElementById('pipelineBoard').classList.toggle('hidden', isInfluencer);
+  document.querySelector('.pipeline-filters').classList.toggle('hidden', isInfluencer);
+  if (isInfluencer) return;
+
   const infFilter = document.getElementById('filterInfluencer');
   const edFilter = document.getElementById('filterEditor');
   const prevInf = infFilter.value;
