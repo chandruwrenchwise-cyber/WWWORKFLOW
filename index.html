@@ -92,12 +92,15 @@
 
       <!-- 2. INFLUENCER DRIVE TAB -->
       <section id="tab-influencers" class="tab-panel">
+        <div id="reminderTicker" class="reminder-ticker" aria-label="Daily Reminder">
+          <div id="reminderTrack" class="reminder-track"></div>
+        </div>
+
         <div class="section-header">
           <div>
             <h2>Video Influencer Drive Hub</h2>
             <p class="muted">Share Google Drive raw footage links with influencer name &amp; content heading.</p>
           </div>
-          <button id="openAddInfluencerModal" class="btn btn-secondary">+ Add Influencer</button>
         </div>
 
         <div class="influencer-chips" id="influencerChips"></div>
@@ -186,7 +189,8 @@
           </div>
         </div>
 
-        <div id="adminWorkspace" class="two-col-layout">
+        <div id="adminWorkspace" class="admin-stack">
+          <div class="two-col-layout">
           <div class="card">
             <div class="card-header">
               <h3>Schedule Video to Editing Team</h3>
@@ -248,6 +252,30 @@
                   <button type="button" id="addEditorBtn" class="btn btn-secondary btn-sm">Add</button>
                 </div>
               </div>
+            </div>
+          </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Influencer Reminder Ticker</h3>
+              <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+                <select id="reminderColorPreset" title="Ticker background color">
+                  <option value="default">Website Color</option>
+                  <option value="red">Red</option>
+                  <option value="yellow">Yellow</option>
+                  <option value="green">Green</option>
+                </select>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="reminderToggle" checked />
+                  <span id="reminderToggleLabel">ON</span>
+                </label>
+              </div>
+            </div>
+            <ul id="adminReminderList" class="member-list"></ul>
+            <div class="inline-add">
+              <input type="text" id="newReminderInput" placeholder="Add new reminder line..." />
+              <button type="button" id="addReminderBtn" class="btn btn-secondary btn-sm">Add Line</button>
             </div>
           </div>
         </div>

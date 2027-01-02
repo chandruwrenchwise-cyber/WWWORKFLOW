@@ -37,6 +37,15 @@ function getDefaultState() {
     selectedInfluencerFilter: 'all',
     influencers: ['Suganya', 'Muskan', 'Menaka', 'Sowmya', 'Ranjithi'],
     editors: ['Karthik', 'Arun', 'Priya', 'Rahul'],
+    reminderEnabled: true,
+    reminderColorPreset: 'default',
+    reminderHiddenIndices: [],
+    reminderLines: [
+      "✨ Your audience is waiting! Upload today's video.",
+      "🚀 Keep your momentum going. Post your video today!",
+      "📈 One video a day, one step closer to growth.",
+      "⏰ Kindly plzz approve before 5 PM"
+    ],
     driveLinks: [
       {
         id: 'drv-1',
@@ -348,7 +357,45 @@ function renderDashboard() {
   }).join('');
 }
 
+const TICKER_THEMES = {
+  default: { bg: 'rgba(99, 102, 241, 0.14)', border: 'rgba(99, 102, 241, 0.45)', text: '#f1f5f9', main: '#f59e0b' },
+  red:     { bg: '#dc2626', border: '#ef4444', text: '#ffffff', main: '#fef08a' },
+  yellow:  { bg: '#facc15', border: '#eab308', text: '#0f172a', main: '#991b1b' },
+  green:   { bg: '#16a34a', border: '#22c55e', text: '#ffffff', main: '#fef08a' }
+};
+
+function renderReminderTicker() {
+  const ticker = document.getElementById('reminderTicker');
+  const track = document.getElementById('reminderTrack');
+  const enabled = state.reminderEnabled !== false;
+  const allLines = Array.isArray(state.reminderLines) && state.reminderLines.length
+    ? state.reminderLines
+    : getDefaultState().reminderLines;
+  const hiddenSet = new Set(Array.isArray(state.reminderHiddenIndices) ? state.reminderHiddenIndices : []);
+  const visibleLines = allLines.filter((_, idx) => !hiddenSet.has(idx));
+
+  ticker.classList.toggle('hidden', !enabled || visibleLines.length === 0);
+  if (!enabled || visibleLines.length === 0) return;
+
+  const theme = TICKER_THEMES[state.reminderColorPreset] || TICKER_THEMES.default;
+  ticker.style.background = theme.bg;
+  ticker.style.borderColor = theme.border;
+  track.style.color = theme.text;
+
+  const itemsHtml = visibleLines.map(line => {
+    const isMain = line.toLowerCase().includes('5 pm') || line.toLowerCase().includes('approve');
+    return `<span style="${isMain ? `color:${theme.main};font-weight:700;` : ''}">${escapeHtml(line)}</span>`;
+  }).join('');
+  // Repeat enough times to fill full width, then duplicate for seamless loop at constant speed
+  const repeats = Math.max(2, Math.ceil(8 / visibleLines.length));
+  const halfTrack = itemsHtml.repeat(repeats);
+  track.innerHTML = halfTrack + halfTrack;
+  const totalChars = visibleLines.join('').length * repeats;
+  track.style.animationDuration = `${Math.max(18, Math.round(totalChars * 0.14))}s`;
+}
+
 function renderInfluencerPage() {
+  renderReminderTicker();
   const chipsEl = document.getElementById('influencerChips');
   const allChip = `<button class="chip ${state.selectedInfluencerFilter === 'all' ? 'active' : ''}" data-inf="all">All (${state.driveLinks.length})</button>`;
   const infChips = state.influencers.map(name => {
@@ -416,25 +463,7 @@ document.getElementById('driveForm').addEventListener('submit', e => {
   showToast(`Drive link added for ${influencer}`);
 });
 
-// Quick Add Influencer Modal
-const infModal = document.getElementById('influencerModal');
-document.getElementById('openAddInfluencerModal').addEventListener('click', () => {
-  infModal.classList.remove('hidden');
-  document.getElementById('quickInfluencerName').focus();
-});
-document.getElementById('cancelInfModalBtn').addEventListener('click', () => infModal.classList.add('hidden'));
-document.getElementById('confirmInfModalBtn').addEventListener('click', () => {
-  const name = document.getElementById('quickInfluencerName').value.trim();
-  if (!name) return;
-  if (!state.influencers.includes(name)) {
-    state.influencers.push(name);
-    saveState();
-    renderAll();
-    showToast(`Added influencer: ${name}`);
-  }
-  document.getElementById('quickInfluencerName').value = '';
-  infModal.classList.add('hidden');
-});
+// Quick Add Influencer Modal removed (managed in Admin Schedule)
 
 // Editing Pipeline
 function renderPipeline() {
@@ -554,6 +583,29 @@ function renderAdminPage() {
   renderAdminAccess();
   document.getElementById('schedDate').value = todayISO();
 
+  const enabled = state.reminderEnabled !== false;
+  const toggleEl = document.getElementById('reminderToggle');
+  toggleEl.checked = enabled;
+  document.getElementById('reminderToggleLabel').textContent = enabled ? 'ON' : 'OFF';
+  document.getElementById('reminderColorPreset').value = state.reminderColorPreset || 'default';
+
+  const hiddenSet = new Set(Array.isArray(state.reminderHiddenIndices) ? state.reminderHiddenIndices : []);
+  const lines = Array.isArray(state.reminderLines) ? state.reminderLines : getDefaultState().reminderLines;
+  document.getElementById('adminReminderList').innerHTML = lines
+    .map((line, idx) => {
+      const isHidden = hiddenSet.has(idx);
+      return `
+        <li style="${isHidden ? 'opacity:0.5;' : ''}">
+          <span>${escapeHtml(line)}</span>
+          <span class="member-actions">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="toggleHideReminderLine(${idx})">${isHidden ? 'Show' : 'Hide'}</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="editReminderLine(${idx})">Edit</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="removeReminderLine(${idx})">Remove</button>
+          </span>
+        </li>
+      `;
+    }).join('');
+
   const driveSource = document.getElementById('schedDriveSource');
   const unscheduledDrives = state.driveLinks.filter(d =>
     !state.videos.some(v => v.influencer === d.influencer && v.heading === d.heading && v.driveUrl === d.url)
@@ -651,6 +703,66 @@ document.getElementById('adminScheduleForm').addEventListener('submit', e => {
   document.getElementById('schedDate').value = todayISO();
   renderAll();
   showToast(`Scheduled "${heading}" to Video Today`);
+});
+
+window.editReminderLine = function(index) {
+  if (!Array.isArray(state.reminderLines)) return;
+  const current = state.reminderLines[index];
+  if (current === undefined) return;
+  const next = prompt('Edit reminder line:', current);
+  if (next === null) return;
+  const trimmed = next.trim();
+  if (!trimmed) return;
+  state.reminderLines[index] = trimmed;
+  saveState();
+  renderAll();
+  showToast('Reminder line updated');
+};
+
+window.removeReminderLine = function(index) {
+  if (!Array.isArray(state.reminderLines)) return;
+  state.reminderLines.splice(index, 1);
+  saveState();
+  renderAll();
+  showToast('Reminder line removed');
+};
+
+window.toggleHideReminderLine = function(index) {
+  if (!Array.isArray(state.reminderHiddenIndices)) state.reminderHiddenIndices = [];
+  const pos = state.reminderHiddenIndices.indexOf(index);
+  if (pos >= 0) {
+    state.reminderHiddenIndices.splice(pos, 1);
+  } else {
+    state.reminderHiddenIndices.push(index);
+  }
+  saveState();
+  renderAll();
+};
+
+document.getElementById('reminderColorPreset').addEventListener('change', e => {
+  state.reminderColorPreset = e.target.value;
+  saveState();
+  renderReminderTicker();
+  showToast(`Ticker color: ${e.target.options[e.target.selectedIndex].text}`);
+});
+
+document.getElementById('reminderToggle').addEventListener('change', e => {
+  state.reminderEnabled = e.target.checked;
+  saveState();
+  renderAll();
+  showToast(`Reminder ticker ${state.reminderEnabled ? 'ON' : 'OFF'}`);
+});
+
+document.getElementById('addReminderBtn').addEventListener('click', () => {
+  const input = document.getElementById('newReminderInput');
+  const text = input.value.trim();
+  if (!text) return;
+  if (!Array.isArray(state.reminderLines)) state.reminderLines = [];
+  state.reminderLines.push(text);
+  input.value = '';
+  saveState();
+  renderAll();
+  showToast('Reminder line added');
 });
 
 document.getElementById('addInfluencerBtn').addEventListener('click', () => {
